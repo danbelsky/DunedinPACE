@@ -18,7 +18,7 @@ PACEProjector = function( betas, proportionOfProbesRequired=0.8 ) {
   if( any(grepl("TC|BC", rownames(betas))) )
   {
     # Print message to user
-    print("This looks like EPICv2 array data. If EPICv2, DunedinPACE will lower the proportionOfProbesRequired to 0.7 and proceed with missing probes present on 450k and EPICv1. Averaging the opposite strand replicates may take a bit more time.")
+    print("This looks like EPICv2 array data (probe IDs have replicate suffixes such as _TC21 or _BC21). DunedinPACE will average replicate probes that share a cg ID, which may take a bit more time, and will lower proportionOfProbesRequired to 0.7 because some 450k/EPICv1 probes are not on EPICv2. Note: if the suffixes are removed before calling PACEProjector, the replicates cannot be identified and will not be averaged.")
 
     # Proceed with averaging: Code taken from ENmix package.
     cgid = sapply(strsplit(rownames(betas), split = "_"),  unlist)[1, ]
@@ -34,6 +34,12 @@ PACEProjector = function( betas, proportionOfProbesRequired=0.8 ) {
 
     # Set proportionOfProbesRequired to 0.7 if condition is TRUE
     proportionOfProbesRequired <- 0.7
+  } else if( any(duplicated(rownames(betas))) ) {
+    # Duplicated probe IDs without suffixes, e.g. EPICv2 data with the replicate suffixes trimmed off
+    dups <- unique(rownames(betas)[duplicated(rownames(betas))])
+    warning(length(dups), " probe IDs appear more than once in betas (e.g. ", dups[1], "). ",
+            "If this is EPICv2 data with the replicate suffixes (e.g. _TC21, _BC21) removed, the replicates are not averaged ",
+            "and the scores will be affected. Keep the suffixes so PACEProjector can average them, or average the replicates first.")
   }
 
   # loop through models
